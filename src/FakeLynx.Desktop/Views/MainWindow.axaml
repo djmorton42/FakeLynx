@@ -1,0 +1,131 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FakeLynx.Desktop.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        d:DesignWidth="960"
+        d:DesignHeight="720"
+        x:Class="FakeLynx.Desktop.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="FakeLynx"
+        Width="960"
+        Height="720"
+        MinWidth="800"
+        MinHeight="600">
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="16" RowSpacing="12">
+
+        <!-- Connection -->
+        <Border Grid.Row="0" Padding="12" CornerRadius="6" BorderBrush="#CCC" BorderThickness="1">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="12">
+                <TextBlock Grid.Column="0" Text="FinishLynx" VerticalAlignment="Center" FontWeight="SemiBold" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                    <TextBlock Text="Host" VerticalAlignment="Center" />
+                    <TextBox Text="{Binding Host}" Width="180"
+                             IsEnabled="{Binding CanEditConnection}" />
+                    <TextBlock Text="Port" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    <NumericUpDown Value="{Binding Port}" Minimum="1" Maximum="65535" Width="100"
+                                   IsEnabled="{Binding CanEditConnection}" />
+                </StackPanel>
+                <TextBlock Grid.Column="2" Text="{Binding ConnectionStatus}" VerticalAlignment="Center"
+                           FontWeight="SemiBold" />
+                <Button Grid.Column="3" Content="Connect" Command="{Binding ConnectCommand}" MinWidth="90" />
+                <Button Grid.Column="4" Content="Disconnect" Command="{Binding DisconnectCommand}" MinWidth="90" />
+            </Grid>
+        </Border>
+
+        <!-- Presets -->
+        <Border Grid.Row="1" Padding="12" CornerRadius="6" BorderBrush="#CCC" BorderThickness="1">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                <TextBlock Text="Preset" VerticalAlignment="Center" FontWeight="SemiBold" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding PresetNames}"
+                          SelectedItem="{Binding SelectedPresetName}"
+                          IsEnabled="{Binding CanEditRaceSetup}" />
+                <Button Grid.Column="2" Content="Load" Command="{Binding LoadPresetCommand}" />
+                <TextBox Grid.Column="3" PlaceholderText="Save as name…" Text="{Binding NewPresetName}"
+                         Width="160" IsEnabled="{Binding CanEditRaceSetup}" />
+                <Button Grid.Column="4" Content="Save" Command="{Binding SavePresetCommand}" />
+                <Button Grid.Column="5" Content="Delete" Command="{Binding DeletePresetCommand}" />
+            </Grid>
+        </Border>
+
+        <!-- Race settings -->
+        <Border Grid.Row="2" Padding="12" CornerRadius="6" BorderBrush="#CCC" BorderThickness="1">
+            <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,120,Auto,*,Auto,Auto" ColumnSpacing="12">
+                    <TextBlock Text="Laps" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="1" Value="{Binding Laps}" Minimum="0.5" Increment="0.5"
+                                     FormatString="0.0#"
+                                     IsEnabled="{Binding CanEditRaceSetup}" />
+                    <CheckBox Grid.Column="2" Content="Dual transponder"
+                              IsChecked="{Binding DualTransponderEnabled}"
+                              IsEnabled="{Binding CanEditRaceSetup}" />
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="Delay (ms)" VerticalAlignment="Center" />
+                        <NumericUpDown Value="{Binding DualTransponderDelayMs}" Minimum="0" Increment="1"
+                                       Width="100" IsEnabled="{Binding CanEditRaceSetup}" />
+                    </StackPanel>
+                    <Button Grid.Column="4" Content="Start race" Command="{Binding StartRaceCommand}"
+                            MinWidth="100" />
+                    <Button Grid.Column="5" Content="Stop race" Command="{Binding StopRaceCommand}"
+                            MinWidth="100" />
+                </Grid>
+
+                <Grid RowDefinitions="Auto,*" RowSpacing="6">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock Text="Racers" FontWeight="SemiBold" />
+                        <Button Grid.Column="1" Content="Add racer" Command="{Binding AddRacerCommand}"
+                                IsEnabled="{Binding CanEditRaceSetup}" />
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" MaxHeight="180" IsEnabled="{Binding CanEditRaceSetup}">
+                        <ItemsControl x:Name="RacersList" ItemsSource="{Binding Racers}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:RacerRowViewModel">
+                                    <Grid ColumnDefinitions="Auto,60,Auto,100,*,Auto" ColumnSpacing="8" Margin="0,4">
+                                        <TextBlock Text="Lane" VerticalAlignment="Center" />
+                                        <NumericUpDown Grid.Column="1" Value="{Binding Lane}" Minimum="1" Maximum="10" />
+                                        <CheckBox Grid.Column="2" Content="Explicit times"
+                                                  IsChecked="{Binding UseExplicitTimes}" />
+                                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
+                                            <TextBlock Text="Avg (s)" VerticalAlignment="Center"
+                                                       IsVisible="{Binding !UseExplicitTimes}" />
+                                            <NumericUpDown Value="{Binding AverageSplitTime}" Minimum="0.1" Increment="0.1"
+                                                           Width="90"
+                                                           IsVisible="{Binding !UseExplicitTimes}" />
+                                        </StackPanel>
+                                        <TextBox Grid.Column="4" PlaceholderText="Explicit lap times (comma-separated, seconds)"
+                                                 Text="{Binding ExplicitTimesText}"
+                                                 IsVisible="{Binding UseExplicitTimes}" />
+                                        <Button Grid.Column="5" Content="Remove"
+                                                Command="{Binding #RacersList.DataContext.RemoveRacerCommand}"
+                                                CommandParameter="{Binding}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Log -->
+        <Border Grid.Row="3" Padding="12" CornerRadius="6" BorderBrush="#CCC" BorderThickness="1">
+            <Grid RowDefinitions="Auto,*">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <TextBlock Text="Live log" FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1" Text="{Binding RaceProgress}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <Button Grid.Column="2" Content="Clear" Command="{Binding ClearLogCommand}" />
+                </Grid>
+                <ListBox Grid.Row="1" ItemsSource="{Binding LogLines}" Margin="0,8,0,0" />
+            </Grid>
+        </Border>
+
+        <TextBlock Grid.Row="4" Text="{Binding StatusMessage}" Foreground="#B00020" TextWrapping="Wrap" />
+    </Grid>
+</Window>

@@ -157,6 +157,18 @@ public class RaceTimer
             return _scheduledEvents.Where(e => !e.Processed).ToList();
         }
     }
+
+    /// <summary>
+    /// Clears all scheduled events and race state so a new race can start clean.
+    /// </summary>
+    public void StopAndReset()
+    {
+        lock (_lock)
+        {
+            _scheduledEvents.Clear();
+            _currentRace = null;
+        }
+    }
 }
 
 /// <summary>
