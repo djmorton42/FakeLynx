@@ -1,8 +1,12 @@
 using System.Collections.ObjectModel;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FakeLynx;
+using FakeLynx.Desktop.Views;
 
 namespace FakeLynx.Desktop.ViewModels;
 
@@ -58,6 +62,8 @@ public partial class MainViewModel : ViewModelBase
     public ObservableCollection<RacerRowViewModel> Racers { get; } = new();
     public ObservableCollection<string> LogLines { get; } = new();
 
+    public IReadOnlyList<int> LaneNumbers { get; } = Enumerable.Range(1, 10).ToArray();
+
     public bool CanEditConnection => !IsConnected && !IsConnecting && !IsRaceRunning;
     public bool CanEditRaceSetup => !IsRaceRunning;
     public bool CanConnect => CanEditConnection;
@@ -94,6 +100,8 @@ public partial class MainViewModel : ViewModelBase
     partial void OnIsConnectingChanged(bool value) => RefreshCommandStates();
     partial void OnIsRaceRunningChanged(bool value) => RefreshCommandStates();
 
+    partial void OnLapsChanged(double value) => SyncExplicitSplitCountsForAllRacers();
+
     private void InitializeStorage()
     {
         _presetRepository.EnsureDirectories();
@@ -101,19 +109,17 @@ public partial class MainViewModel : ViewModelBase
         Host = _settings.Host;
         Port = _settings.Port;
 
+        var bundledPresetsDir = Path.Combine(AppContext.BaseDirectory, "Presets");
+        _presetRepository.SeedBundledPresets(bundledPresetsDir);
         RefreshPresetList();
 
-        if (_presetRepository.ListPresetNames().Count == 0)
-        {
-            var defaultPreset = RacePreset.CreateDefault("default-9-laps");
-            _presetRepository.Save(defaultPreset);
-            RefreshPresetList();
-        }
-
+        const string defaultPresetName = "5-racers-9-laps-average-times";
         var toLoad = _settings.LastPresetName;
         if (string.IsNullOrEmpty(toLoad) || !PresetNames.Contains(toLoad))
         {
-            toLoad = PresetNames.FirstOrDefault() ?? string.Empty;
+            toLoad = PresetNames.Contains(defaultPresetName)
+                ? defaultPresetName
+                : PresetNames.FirstOrDefault() ?? string.Empty;
         }
 
         if (!string.IsNullOrEmpty(toLoad))
@@ -287,7 +293,33 @@ public partial class MainViewModel : ViewModelBase
             nextLane = Enumerable.Range(1, 10).First(l => Racers.All(r => r.Lane != l));
         }
 
-        Racers.Add(new RacerRowViewModel { Lane = nextLane, AverageSplitTime = 12.0 });
+        var racer = new RacerRowViewModel { Lane = nextLane, AverageSplitTime = 12.0 };
+        WireRacer(racer);
+        Racers.Add(racer);
+    }
+
+    [RelayCommand]
+    private async Task EditExplicitTimesAsync(RacerRowViewModel? racer)
+    {
+        if (racer is null || !racer.UseExplicitTimes)
+        {
+            return;
+        }
+
+        SyncExplicitSplitCountsForRacer(racer);
+
+        var raceDescription = Math.Abs(Laps % 1) < 0.001
+            ? $"{Laps:0} laps"
+            : $"{Laps:0.0#} laps (first segment is a half lap)";
+
+        var editor = new LapTimesEditorViewModel(racer, raceDescription);
+        var window = new LapTimesEditorWindow(editor);
+
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop
+            && desktop.MainWindow is not null)
+        {
+            await window.ShowDialog(desktop.MainWindow);
+        }
     }
 
     [RelayCommand]
@@ -313,14 +345,21 @@ public partial class MainViewModel : ViewModelBase
         Racers.Clear();
         foreach (var racer in preset.Racers.OrderBy(r => r.Lane))
         {
-            Racers.Add(RacerRowViewModel.FromConfiguration(racer));
+            var row = RacerRowViewModel.FromConfiguration(racer);
+            WireRacer(row);
+            Racers.Add(row);
         }
+
+        SyncExplicitSplitCountsForAllRacers();
 
         _settings.LastPresetName = name;
         _settingsRepository.Save(_settings);
     }
 
-    private RacePreset BuildPreset(string name) => new()
+    private RacePreset BuildPreset(string name)
+    {
+        SyncExplicitSplitCountsForAllRacers();
+        return new RacePreset
     {
         Name = name,
         Laps = Laps,
@@ -330,7 +369,8 @@ public partial class MainViewModel : ViewModelBase
             DelayMilliseconds = DualTransponderDelayMs,
         },
         Racers = Racers.Select(r => r.ToConfiguration()).OrderBy(r => r.Lane).ToList(),
-    };
+        };
+    }
 
     private RaceConfiguration BuildRaceConfiguration()
     {
@@ -339,6 +379,31 @@ public partial class MainViewModel : ViewModelBase
         var config = preset.ToRaceConfiguration(tcp);
         RaceConfigurationValidator.Validate(config);
         return config;
+    }
+
+    private void WireRacer(RacerRowViewModel racer)
+    {
+        racer.ExplicitTimesEnabled = SyncExplicitSplitCountsForRacer;
+    }
+
+    private void SyncExplicitSplitCountsForRacer(RacerRowViewModel racer)
+    {
+        if (!racer.UseExplicitTimes)
+        {
+            return;
+        }
+
+        var schedule = RaceSplitSchedule.GetSplits(Laps);
+        racer.SyncExplicitSplits(schedule, racer.AverageSplitTime);
+    }
+
+    private void SyncExplicitSplitCountsForAllRacers()
+    {
+        var schedule = RaceSplitSchedule.GetSplits(Laps);
+        foreach (var racer in Racers.Where(r => r.UseExplicitTimes))
+        {
+            racer.SyncExplicitSplits(schedule, racer.AverageSplitTime);
+        }
     }
 
     private void PersistConnectionSettings()

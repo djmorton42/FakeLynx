@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FakeLynx;
 
@@ -14,47 +15,106 @@ public partial class RacerRowViewModel : ViewModelBase
     [ObservableProperty]
     private double _averageSplitTime = 12.0;
 
-    [ObservableProperty]
-    private string _explicitTimesText = string.Empty;
+    public ObservableCollection<SplitTimeRowViewModel> ExplicitSplits { get; } = new();
 
-    public static RacerRowViewModel FromConfiguration(RacerConfiguration config) => new()
+    public string ExplicitTimesSummary
     {
-        Lane = config.Lane,
-        UseExplicitTimes = config.Times is { Count: > 0 },
-        AverageSplitTime = config.AverageSplitTime > 0 ? config.AverageSplitTime : 12.0,
-        ExplicitTimesText = config.Times != null ? string.Join(", ", config.Times) : string.Empty,
-    };
+        get
+        {
+            if (!UseExplicitTimes || ExplicitSplits.Count == 0)
+            {
+                return "Not configured";
+            }
+
+            if (ExplicitSplits.Count == 1)
+            {
+                return $"{ExplicitSplits[0].Label}: {ExplicitSplits[0].Seconds:0.0##}s";
+            }
+
+            return $"{ExplicitSplits.Count} splits · {ExplicitSplits[0].Seconds:0.0##}s – {ExplicitSplits[^1].Seconds:0.0##}s";
+        }
+    }
+
+    public Action<RacerRowViewModel>? ExplicitTimesEnabled { get; set; }
+
+    partial void OnUseExplicitTimesChanged(bool value)
+    {
+        if (value)
+        {
+            ExplicitTimesEnabled?.Invoke(this);
+        }
+
+        OnPropertyChanged(nameof(ExplicitTimesSummary));
+    }
+
+    public void NotifyExplicitSummaryChanged() => OnPropertyChanged(nameof(ExplicitTimesSummary));
+
+    public static RacerRowViewModel FromConfiguration(RacerConfiguration config)
+    {
+        var vm = new RacerRowViewModel
+        {
+            Lane = config.Lane,
+            UseExplicitTimes = config.Times is { Count: > 0 },
+            AverageSplitTime = config.AverageSplitTime > 0 ? config.AverageSplitTime : 12.0,
+        };
+
+        if (config.Times != null)
+        {
+            foreach (var time in config.Times)
+            {
+                vm.ExplicitSplits.Add(new SplitTimeRowViewModel { Seconds = time });
+            }
+        }
+
+        return vm;
+    }
 
     public RacerConfiguration ToConfiguration()
     {
         if (UseExplicitTimes)
         {
-            var times = ParseExplicitTimes(ExplicitTimesText);
-            return new RacerConfiguration { Lane = Lane, Times = times };
+            if (ExplicitSplits.Count == 0)
+            {
+                throw new InvalidOperationException($"Lane {Lane} requires explicit lap times.");
+            }
+
+            foreach (var split in ExplicitSplits)
+            {
+                if (split.Seconds <= 0)
+                {
+                    throw new InvalidOperationException($"Lane {Lane} has an invalid lap time.");
+                }
+            }
+
+            return new RacerConfiguration
+            {
+                Lane = Lane,
+                Times = ExplicitSplits.Select(s => s.Seconds).ToList(),
+            };
         }
 
         return new RacerConfiguration { Lane = Lane, AverageSplitTime = AverageSplitTime };
     }
 
-    private static List<double> ParseExplicitTimes(string text)
+    public void SyncExplicitSplits(IReadOnlyList<RaceSplitDefinition> schedule, double fillSeconds)
     {
-        if (string.IsNullOrWhiteSpace(text))
+        while (ExplicitSplits.Count > schedule.Count)
         {
-            throw new InvalidOperationException($"Lane requires at least one explicit lap time.");
+            ExplicitSplits.RemoveAt(ExplicitSplits.Count - 1);
         }
 
-        var parts = text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var times = new List<double>();
-        foreach (var part in parts)
+        while (ExplicitSplits.Count < schedule.Count)
         {
-            if (!double.TryParse(part, out var value) || value <= 0)
-            {
-                throw new InvalidOperationException($"Invalid lap time \"{part}\".");
-            }
-
-            times.Add(value);
+            var index = ExplicitSplits.Count;
+            var seconds = ExplicitSplits.Count > 0 ? ExplicitSplits[^1].Seconds : fillSeconds;
+            ExplicitSplits.Add(new SplitTimeRowViewModel { Seconds = seconds });
         }
 
-        return times;
+        for (var i = 0; i < schedule.Count; i++)
+        {
+            ExplicitSplits[i].Label = schedule[i].Label;
+        }
+
+        NotifyExplicitSummaryChanged();
     }
 }

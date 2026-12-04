@@ -1,0 +1,39 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FakeLynx.Desktop.ViewModels"
+        x:Class="FakeLynx.Desktop.Views.LapTimesEditorWindow"
+        x:DataType="vm:LapTimesEditorViewModel"
+        Title="Edit lap times"
+        Width="420"
+        SizeToContent="Height"
+        MinHeight="200"
+        MaxHeight="560"
+        WindowStartupLocation="CenterOwner"
+        CanResize="True">
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="20" RowSpacing="16">
+        <TextBlock Text="{Binding HeaderText}" TextWrapping="Wrap" FontWeight="SemiBold" />
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="400">
+            <ItemsControl ItemsSource="{Binding Splits}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SplitTimeRowViewModel">
+                        <Grid ColumnDefinitions="120,*" ColumnSpacing="12" Margin="0,4">
+                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                            <NumericUpDown Grid.Column="1"
+                                           Value="{Binding Seconds}"
+                                           Minimum="0.1" Increment="0.1"
+                                           FormatString="0.0##"
+                                           PlaceholderText="Seconds" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+            <Button Content="Cancel" MinWidth="88" Click="OnCancelClick" />
+            <Button Content="OK" MinWidth="88" IsDefault="True" Click="OnOkClick" />
+        </StackPanel>
+    </Grid>
+</Window>

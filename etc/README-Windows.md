@@ -24,7 +24,7 @@ Start the FinishLynx race close to when you start FakeLynx so timestamps align.
 | `%AppData%\FakeLynx\Presets\*.json` | Race presets (laps, racers, dual transponder) |
 | `%AppData%\FakeLynx\settings.json` | Last host, port, and last preset name |
 
-On first run, a default preset is created automatically. Optional samples are in `sample-presets\` in the zip.
+On first run, bundled presets from the `Presets\` folder beside `FakeLynx.exe` are copied into `%AppData%\FakeLynx\Presets` (existing names are left unchanged). The default selection is **5-racers-9-laps-average-times**.
 
 ## Using the UI
 

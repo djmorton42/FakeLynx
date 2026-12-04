@@ -22,6 +22,40 @@ public class PresetRepository
         Directory.CreateDirectory(AppPaths.PresetsDirectory);
     }
 
+    /// <summary>
+    /// Copies bundled preset JSON files into app data when a preset with that name does not exist yet.
+    /// </summary>
+    public void SeedBundledPresets(string bundledPresetsDirectory)
+    {
+        EnsureDirectories();
+        if (!Directory.Exists(bundledPresetsDirectory))
+        {
+            return;
+        }
+
+        foreach (var sourceFile in Directory.GetFiles(bundledPresetsDirectory, "*.json"))
+        {
+            var name = Path.GetFileNameWithoutExtension(sourceFile);
+            if (string.IsNullOrEmpty(name))
+            {
+                continue;
+            }
+
+            var destination = GetPresetPath(name);
+            if (File.Exists(destination))
+            {
+                continue;
+            }
+
+            var json = File.ReadAllText(sourceFile);
+            var preset = JsonSerializer.Deserialize<RacePreset>(json, JsonOptions)
+                           ?? throw new InvalidOperationException($"Invalid bundled preset: {sourceFile}");
+            preset.Name = name;
+            RaceConfigurationValidator.ValidatePreset(preset);
+            File.WriteAllText(destination, json);
+        }
+    }
+
     public IReadOnlyList<string> ListPresetNames()
     {
         EnsureDirectories();

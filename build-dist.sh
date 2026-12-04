@@ -63,8 +63,8 @@ print_success "Windows executable built successfully"
 print_status "Creating deployment package..."
 cp dist/win-x64-no-trim/FakeLynx.exe dist/deployment/
 
-mkdir -p dist/deployment/sample-presets
-cp presets/*.json dist/deployment/sample-presets/ 2>/dev/null || true
+mkdir -p dist/deployment/Presets
+cp presets/*.json dist/deployment/Presets/
 
 cp etc/README-Windows.md dist/deployment/README.md
 
@@ -89,7 +89,7 @@ print_success "=== BUILD COMPLETE ==="
 echo
 echo "Distribution package created in: dist/deployment/"
 echo "  • FakeLynx.exe ($EXE_SIZE)"
-echo "  • sample-presets/ (optional JSON presets to import into %AppData%\\FakeLynx\\Presets)"
+echo "  • Presets/ (bundled race presets; copied to %AppData%\\FakeLynx\\Presets on first run)"
 echo "  • README.md (Windows instructions)"
 if [ -f "VERSION.txt" ]; then
     echo "  • VERSION.txt (version information)"

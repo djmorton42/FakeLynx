@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:FakeLynx.Desktop.ViewModels"
+        xmlns:dg="using:Avalonia.Controls"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
@@ -12,7 +13,7 @@
         Title="FakeLynx"
         Width="960"
         Height="720"
-        MinWidth="800"
+        MinWidth="860"
         MinHeight="600">
 
     <Design.DataContext>
@@ -23,93 +24,136 @@
 
         <!-- Connection -->
         <Border Grid.Row="0" Padding="12" CornerRadius="6" BorderBrush="#CCC" BorderThickness="1">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="12">
+            <Grid ColumnDefinitions="Auto,*,Auto,108,108" ColumnSpacing="12">
                 <TextBlock Grid.Column="0" Text="FinishLynx" VerticalAlignment="Center" FontWeight="SemiBold" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                    <TextBlock Text="Host" VerticalAlignment="Center" />
-                    <TextBox Text="{Binding Host}" Width="180"
+                <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto,130" ColumnSpacing="8">
+                    <TextBlock Grid.Column="0" Text="Host" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="1" Text="{Binding Host}" MinWidth="120"
                              IsEnabled="{Binding CanEditConnection}" />
-                    <TextBlock Text="Port" VerticalAlignment="Center" Margin="8,0,0,0" />
-                    <NumericUpDown Value="{Binding Port}" Minimum="1" Maximum="65535" Width="100"
+                    <TextBlock Grid.Column="2" Text="Port" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="3" Value="{Binding Port}"
+                                   Minimum="1" Maximum="65535" Increment="1"
+                                   FormatString="0"
                                    IsEnabled="{Binding CanEditConnection}" />
-                </StackPanel>
+                </Grid>
                 <TextBlock Grid.Column="2" Text="{Binding ConnectionStatus}" VerticalAlignment="Center"
-                           FontWeight="SemiBold" />
-                <Button Grid.Column="3" Content="Connect" Command="{Binding ConnectCommand}" MinWidth="90" />
-                <Button Grid.Column="4" Content="Disconnect" Command="{Binding DisconnectCommand}" MinWidth="90" />
+                           FontWeight="SemiBold" Margin="4,0" />
+                <Button Grid.Column="3" Content="Connect" Command="{Binding ConnectCommand}" HorizontalAlignment="Stretch" />
+                <Button Grid.Column="4" Content="Disconnect" Command="{Binding DisconnectCommand}" HorizontalAlignment="Stretch" />
             </Grid>
         </Border>
 
         <!-- Presets -->
         <Border Grid.Row="1" Padding="12" CornerRadius="6" BorderBrush="#CCC" BorderThickness="1">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+            <Grid ColumnDefinitions="Auto,*,Auto,180,Auto,Auto" ColumnSpacing="10">
                 <TextBlock Text="Preset" VerticalAlignment="Center" FontWeight="SemiBold" />
-                <ComboBox Grid.Column="1" ItemsSource="{Binding PresetNames}"
+                <ComboBox Grid.Column="1" MinWidth="200"
+                          ItemsSource="{Binding PresetNames}"
                           SelectedItem="{Binding SelectedPresetName}"
                           IsEnabled="{Binding CanEditRaceSetup}" />
-                <Button Grid.Column="2" Content="Load" Command="{Binding LoadPresetCommand}" />
+                <Button Grid.Column="2" Content="Load" Command="{Binding LoadPresetCommand}" MinWidth="72" />
                 <TextBox Grid.Column="3" PlaceholderText="Save as name…" Text="{Binding NewPresetName}"
-                         Width="160" IsEnabled="{Binding CanEditRaceSetup}" />
-                <Button Grid.Column="4" Content="Save" Command="{Binding SavePresetCommand}" />
-                <Button Grid.Column="5" Content="Delete" Command="{Binding DeletePresetCommand}" />
+                         IsEnabled="{Binding CanEditRaceSetup}" />
+                <Button Grid.Column="4" Content="Save" Command="{Binding SavePresetCommand}" MinWidth="72" />
+                <Button Grid.Column="5" Content="Delete" Command="{Binding DeletePresetCommand}" MinWidth="72" />
             </Grid>
         </Border>
 
         <!-- Race settings -->
         <Border Grid.Row="2" Padding="12" CornerRadius="6" BorderBrush="#CCC" BorderThickness="1">
-            <StackPanel Spacing="10">
-                <Grid ColumnDefinitions="Auto,120,Auto,*,Auto,Auto" ColumnSpacing="12">
+            <StackPanel Spacing="12">
+                <Grid ColumnDefinitions="Auto,130,Auto,Auto,140,*,100,100" ColumnSpacing="12">
                     <TextBlock Text="Laps" VerticalAlignment="Center" />
                     <NumericUpDown Grid.Column="1" Value="{Binding Laps}" Minimum="0.5" Increment="0.5"
-                                     FormatString="0.0#"
-                                     IsEnabled="{Binding CanEditRaceSetup}" />
+                                   FormatString="0.0#"
+                                   IsEnabled="{Binding CanEditRaceSetup}" />
                     <CheckBox Grid.Column="2" Content="Dual transponder"
                               IsChecked="{Binding DualTransponderEnabled}"
                               IsEnabled="{Binding CanEditRaceSetup}" />
-                    <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
-                        <TextBlock Text="Delay (ms)" VerticalAlignment="Center" />
-                        <NumericUpDown Value="{Binding DualTransponderDelayMs}" Minimum="0" Increment="1"
-                                       Width="100" IsEnabled="{Binding CanEditRaceSetup}" />
-                    </StackPanel>
-                    <Button Grid.Column="4" Content="Start race" Command="{Binding StartRaceCommand}"
-                            MinWidth="100" />
-                    <Button Grid.Column="5" Content="Stop race" Command="{Binding StopRaceCommand}"
-                            MinWidth="100" />
+                    <TextBlock Grid.Column="3" Text="Delay (ms)" VerticalAlignment="Center" />
+                    <NumericUpDown Grid.Column="4" Value="{Binding DualTransponderDelayMs}"
+                                   Minimum="0" Increment="1" FormatString="0"
+                                   IsEnabled="{Binding CanEditRaceSetup}" />
+                    <Border Grid.Column="5" />
+                    <Button Grid.Column="6" Content="Start race" Command="{Binding StartRaceCommand}"
+                            HorizontalAlignment="Stretch" />
+                    <Button Grid.Column="7" Content="Stop race" Command="{Binding StopRaceCommand}"
+                            HorizontalAlignment="Stretch" />
                 </Grid>
 
-                <Grid RowDefinitions="Auto,*" RowSpacing="6">
+                <Grid RowDefinitions="Auto,*" RowSpacing="8">
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock Text="Racers" FontWeight="SemiBold" />
+                        <TextBlock Text="Racers" FontWeight="SemiBold" VerticalAlignment="Center" />
                         <Button Grid.Column="1" Content="Add racer" Command="{Binding AddRacerCommand}"
                                 IsEnabled="{Binding CanEditRaceSetup}" />
                     </Grid>
-                    <ScrollViewer Grid.Row="1" MaxHeight="180" IsEnabled="{Binding CanEditRaceSetup}">
-                        <ItemsControl x:Name="RacersList" ItemsSource="{Binding Racers}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="vm:RacerRowViewModel">
-                                    <Grid ColumnDefinitions="Auto,60,Auto,100,*,Auto" ColumnSpacing="8" Margin="0,4">
-                                        <TextBlock Text="Lane" VerticalAlignment="Center" />
-                                        <NumericUpDown Grid.Column="1" Value="{Binding Lane}" Minimum="1" Maximum="10" />
-                                        <CheckBox Grid.Column="2" Content="Explicit times"
-                                                  IsChecked="{Binding UseExplicitTimes}" />
-                                        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4">
-                                            <TextBlock Text="Avg (s)" VerticalAlignment="Center"
-                                                       IsVisible="{Binding !UseExplicitTimes}" />
-                                            <NumericUpDown Value="{Binding AverageSplitTime}" Minimum="0.1" Increment="0.1"
-                                                           Width="90"
-                                                           IsVisible="{Binding !UseExplicitTimes}" />
-                                        </StackPanel>
-                                        <TextBox Grid.Column="4" PlaceholderText="Explicit lap times (comma-separated, seconds)"
-                                                 Text="{Binding ExplicitTimesText}"
-                                                 IsVisible="{Binding UseExplicitTimes}" />
-                                        <Button Grid.Column="5" Content="Remove"
-                                                Command="{Binding #RacersList.DataContext.RemoveRacerCommand}"
-                                                CommandParameter="{Binding}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
+
+                    <dg:DataGrid x:Name="RacersGrid" Grid.Row="1"
+                                 ItemsSource="{Binding Racers}"
+                                 AutoGenerateColumns="False"
+                                 CanUserReorderColumns="False"
+                                 CanUserResizeColumns="True"
+                                 GridLinesVisibility="Horizontal"
+                                 HeadersVisibility="Column"
+                                 MinHeight="140"
+                                 MaxHeight="240"
+                                 IsEnabled="{Binding CanEditRaceSetup}">
+                        <dg:DataGrid.Columns>
+                            <dg:DataGridTemplateColumn Header="Lane" Width="90" IsReadOnly="False">
+                                <dg:DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="vm:RacerRowViewModel">
+                                        <ComboBox ItemsSource="{Binding #RacersGrid.DataContext.LaneNumbers}"
+                                                  SelectedItem="{Binding Lane}"
+                                                  VerticalAlignment="Center"
+                                                  HorizontalAlignment="Stretch" />
+                                    </DataTemplate>
+                                </dg:DataGridTemplateColumn.CellTemplate>
+                            </dg:DataGridTemplateColumn>
+
+                            <dg:DataGridCheckBoxColumn Header="Explicit lap times"
+                                                       Binding="{Binding UseExplicitTimes}"
+                                                       Width="140" />
+
+                            <dg:DataGridTemplateColumn Header="Lap times" Width="*">
+                                <dg:DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="vm:RacerRowViewModel">
+                                        <Panel>
+                                            <NumericUpDown IsVisible="{Binding !UseExplicitTimes}"
+                                                           Value="{Binding AverageSplitTime}"
+                                                           Minimum="0.1" Increment="0.1"
+                                                           FormatString="0.0##"
+                                                           PlaceholderText="Avg split (s)"
+                                                           VerticalAlignment="Center"
+                                                           HorizontalAlignment="Stretch" />
+                                            <Grid IsVisible="{Binding UseExplicitTimes}"
+                                                  ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{Binding ExplicitTimesSummary}"
+                                                           VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" />
+                                                <Button Grid.Column="1" Content="Edit…"
+                                                        Command="{Binding #RacersGrid.DataContext.EditExplicitTimesCommand}"
+                                                        CommandParameter="{Binding}"
+                                                        MinWidth="72" />
+                                            </Grid>
+                                        </Panel>
+                                    </DataTemplate>
+                                </dg:DataGridTemplateColumn.CellTemplate>
+                            </dg:DataGridTemplateColumn>
+
+                            <dg:DataGridTemplateColumn Header="" Width="96">
+                                <dg:DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate x:DataType="vm:RacerRowViewModel">
+                                        <Button Content="Remove"
+                                                Command="{Binding #RacersGrid.DataContext.RemoveRacerCommand}"
+                                                CommandParameter="{Binding}"
+                                                HorizontalAlignment="Center"
+                                                MinWidth="80" />
+                                    </DataTemplate>
+                                </dg:DataGridTemplateColumn.CellTemplate>
+                            </dg:DataGridTemplateColumn>
+                        </dg:DataGrid.Columns>
+                    </dg:DataGrid>
                 </Grid>
             </StackPanel>
         </Border>
@@ -117,10 +161,10 @@
         <!-- Log -->
         <Border Grid.Row="3" Padding="12" CornerRadius="6" BorderBrush="#CCC" BorderThickness="1">
             <Grid RowDefinitions="Auto,*">
-                <Grid ColumnDefinitions="*,Auto,Auto">
-                    <TextBlock Text="Live log" FontWeight="SemiBold" />
-                    <TextBlock Grid.Column="1" Text="{Binding RaceProgress}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                    <Button Grid.Column="2" Content="Clear" Command="{Binding ClearLogCommand}" />
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                    <TextBlock Text="Live log" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding RaceProgress}" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Content="Clear" Command="{Binding ClearLogCommand}" MinWidth="72" />
                 </Grid>
                 <ListBox Grid.Row="1" ItemsSource="{Binding LogLines}" Margin="0,8,0,0" />
             </Grid>

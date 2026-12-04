@@ -51,7 +51,7 @@ Solution layout:
 - `src/FakeLynx` — core library (protocol, race engine, presets)
 - `src/FakeLynx.Desktop` — Avalonia UI (`FakeLynx.exe` when published)
 
-Sample preset JSON: `presets/default-9-laps.json`.
+Bundled race presets (from legacy `config/*.yml`) live in `presets/` and are copied into `%AppData%\\FakeLynx\\Presets` when missing.
 
 ## FinishLynx Configuration
 

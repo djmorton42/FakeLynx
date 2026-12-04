@@ -1,0 +1,15 @@
+{
+  "name": "5-racers-9-laps-average-times",
+  "laps": 9,
+  "dualTransponder": {
+    "enabled": true,
+    "delayMilliseconds": 50
+  },
+  "racers": [
+    { "lane": 1, "averageSplitTime": 12.2 },
+    { "lane": 2, "averageSplitTime": 11.8 },
+    { "lane": 3, "averageSplitTime": 12.5 },
+    { "lane": 4, "averageSplitTime": 13.1 },
+    { "lane": 5, "averageSplitTime": 12.9 }
+  ]
+}
